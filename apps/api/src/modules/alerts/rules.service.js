@@ -1,4 +1,3 @@
-const db = require('../../database/database-adapter');
 class RulesService {
   constructor() {
     this.rules = [
@@ -7,16 +6,32 @@ class RulesService {
       { id: 'rule-cpu', name: 'Host CPU Saturation', metric: 'CPU_UTILIZATION_PERCENT', op: 'GT', threshold: 90, severity: 'CRITICAL' }
     ];
   }
-  getRules() { return this.rules; }
+
+  getRules() {
+    return this.rules.map(r => ({ ...r }));
+  }
+
   evaluate(metricType, value) {
+    const numValue = Number(value);
+    if (typeof metricType !== 'string' || !metricType.trim() || !Number.isFinite(numValue)) {
+      return [];
+    }
+    const targetMetric = metricType.trim();
     const matched = [];
     for (const r of this.rules) {
-      if (r.metric === metricType) {
-        if (r.op === 'GT' && value > r.threshold) matched.push(r);
-        else if (r.op === 'LT' && value < r.threshold) matched.push(r);
+      if (r.metric !== targetMetric) continue;
+      if (
+        (r.op === 'GT' && numValue > r.threshold) ||
+        (r.op === 'GTE' && numValue >= r.threshold) ||
+        (r.op === 'LT' && numValue < r.threshold) ||
+        (r.op === 'LTE' && numValue <= r.threshold) ||
+        (r.op === 'EQ' && numValue === r.threshold)
+      ) {
+        matched.push({ ...r });
       }
     }
     return matched;
   }
 }
+
 module.exports = new RulesService();
