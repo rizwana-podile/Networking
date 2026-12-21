@@ -1,4 +1,5 @@
 const db = require('../../database/database-adapter');
+
 class AuditService {
   async log(action, resource, details = {}, req = null) {
     const user = req ? req.user : null;
@@ -15,9 +16,14 @@ class AuditService {
     };
     return db.insert('audit_logs', entry);
   }
+
   async getLogs(limit = 50) {
     const logs = await db.query('audit_logs');
-    return logs.slice(-limit).reverse();
+    if (!Array.isArray(logs) || logs.length === 0) return [];
+    const parsed = Number(limit);
+    const safeLimit = Number.isInteger(parsed) && parsed >= 1 ? Math.min(parsed, 500) : 50;
+    return logs.slice(-safeLimit).reverse();
   }
 }
+
 module.exports = new AuditService();
